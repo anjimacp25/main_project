@@ -1,0 +1,524 @@
+
+<!-- =2. Modals = -->
+
+<!-- Update Soil Data Modal -->
+<div id="updateModal" class="modal-overlay">
+    <div class="modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Update Soil Data</h3>
+            <button onclick="closeModal('updateModal')" style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+        <form id="soilForm" onsubmit="handleSoilUpdate(event)">
+            <div class="grid-2">
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Soil Type</label>
+                    <select name="soil_type" id="soil_type_select" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;" onchange="autoFillSoilData()">
+                        <option value="" disabled {% if not soil_data %}selected{% endif %}>Select Type</option>
+                        <option value="clay" {% if soil_data.soil_type == 'clay' %}selected{% endif %}>Clay</option>
+                        <option value="loam" {% if soil_data.soil_type == 'loam' %}selected{% endif %}>Loam</option>
+                        <option value="sandy" {% if soil_data.soil_type == 'sandy' %}selected{% endif %}>Sandy</option>
+                        <option value="silt" {% if soil_data.soil_type == 'silt' %}selected{% endif %}>Silt</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">pH Level</label>
+                    <input type="number" step="0.1" name="ph_level" id="soil_ph" value="{{ soil_data.ph_level|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Organic Matter (%)</label>
+                    <input type="number" step="0.1" name="organic_matter" id="soil_organic" value="{{ soil_data.organic_matter|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Moisture (%)</label>
+                    <input type="number" step="1" name="moisture_level" id="soil_moisture" value="{{ soil_data.moisture_level|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Nitrogen (N) mg/kg</label>
+                    <input type="number" step="1" name="nitrogen_content" id="soil_nitrogen" value="{{ soil_data.nitrogen_content|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Phosphorus (P) mg/kg</label>
+                    <input type="number" step="1" name="phosphorus_content" id="soil_phosphorus" value="{{ soil_data.phosphorus_content|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                 <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Potassium (K) mg/kg</label>
+                    <input type="number" step="1" name="potassium_content" id="soil_potassium" value="{{ soil_data.potassium_content|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+        </form>
+    </div>
+</div>
+
+<!-- Location Auto-Detect Notification Banner -->
+<div id="locationBanner" style="
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    max-width: 380px;
+    width: calc(100% - 48px);
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 8px 32px rgba(0, 212, 255, 0.15), 0 4px 16px rgba(0,0,0,0.4);
+    animation: slideInRight 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    color: white;
+">
+    <div style="display: flex; align-items: flex-start; gap: 14px;">
+        <div id="bannerIcon" style="
+            width: 44px; height: 44px; border-radius: 12px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; font-size: 20px;
+        ">📍</div>
+        <div style="flex: 1; min-width: 0;">
+            <div id="bannerTitle" style="font-weight: 700; font-size: 14px; margin-bottom: 4px; color: #00d4ff;">Detecting Your Location…</div>
+            <div id="bannerMsg" style="font-size: 12px; color: rgba(255,255,255,0.75); line-height: 1.5;">Please allow location access to auto-fill weather data for your farm.</div>
+        </div>
+        <button onclick="document.getElementById('locationBanner').style.display='none'" style="
+            background: none; border: none; color: rgba(255,255,255,0.5);
+            cursor: pointer; font-size: 18px; line-height: 1; flex-shrink: 0; padding: 0;
+        ">×</button>
+    </div>
+    <div id="bannerActions" style="display: none; margin-top: 14px;">
+        <button onclick="openWeatherModalWithData()" style="
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            border: none; border-radius: 10px; color: white; font-weight: 600;
+            font-size: 13px; padding: 10px 18px; cursor: pointer; width: 100%;
+            transition: opacity 0.2s;
+        " onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+            <i class="fas fa-cloud-sun"></i> &nbsp;Review &amp; Save Weather Data
+        </button>
+    </div>
+</div>
+
+<!-- Weather Modal (Update Form) -->
+<div id="weatherModal" class="modal-overlay">
+    <div class="modal-card">
+         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Update Weather Data</h3>
+             <button onclick="closeModal('weatherModal')" style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+
+        <!-- Detect Location Button inside modal -->
+        <div style="margin-bottom: 16px;">
+            <button type="button" id="detectLocationBtn" onclick="detectLocationFromModal()" style="
+                display: flex; align-items: center; gap: 8px;
+                background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,153,204,0.05));
+                border: 1px solid rgba(0,212,255,0.3);
+                border-radius: 10px;
+                padding: 10px 14px;
+                font-size: 13px;
+                color: #0099cc;
+                cursor: pointer;
+                width: 100%;
+                font-weight: 600;
+                transition: background 0.2s;
+            " onmouseover="this.style.background='linear-gradient(135deg,rgba(0,212,255,0.18),rgba(0,153,204,0.1))'" onmouseout="this.style.background='linear-gradient(135deg,rgba(0,212,255,0.1),rgba(0,153,204,0.05))'">
+                <i class="fas fa-map-marker-alt"></i>
+                <span id="detectBtnText">📍 Detect My Location &amp; Auto-fill Weather</span>
+            </button>
+            <div id="weatherLocationStrip" style="display:none; margin-top:8px; font-size:12px; color:#0099cc; padding: 6px 10px; background: rgba(0,212,255,0.06); border-radius:8px;">
+                <i class="fas fa-check-circle"></i> <span id="weatherLocationText">Auto-filled from your GPS location</span>
+            </div>
+        </div>
+
+        <form id="weatherForm" onsubmit="handleWeatherUpdate(event)">
+            <div class="grid-2">
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Season</label>
+                    <select name="season" id="wf_season" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                        <option value="spring" {% if env_data.season == 'spring' %}selected{% endif %}>Spring</option>
+                        <option value="summer" {% if env_data.season == 'summer' %}selected{% endif %}>Summer</option>
+                        <option value="autumn" {% if env_data.season == 'autumn' %}selected{% endif %}>Autumn</option>
+                        <option value="winter" {% if env_data.season == 'winter' %}selected{% endif %}>Winter</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Temperature (°C)</label>
+                    <input type="number" step="0.1" name="temperature_celsius" id="wf_temp" value="{{ env_data.temperature_celsius|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Humidity (%)</label>
+                    <input type="number" step="0.1" name="humidity_percentage" id="wf_humidity" value="{{ env_data.humidity_percentage|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Rainfall (mm)</label>
+                    <input type="number" step="0.1" name="rainfall_mm" id="wf_rainfall" value="{{ env_data.rainfall_mm|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Altitude (m)</label>
+                    <input type="number" step="1" name="altitude_meters" id="wf_altitude" value="{{ env_data.altitude_meters|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Sunlight (Hours)</label>
+                    <input type="number" step="0.1" name="sunlight_hours" id="wf_sunlight" value="{{ env_data.sunlight_hours|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Wind Speed (km/h)</label>
+                    <input type="number" step="0.1" name="wind_speed_kmh" id="wf_wind" value="{{ env_data.wind_speed_kmh|default:'' }}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                 <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Date</label>
+                    <input type="date" name="recorded_date" value="{% now 'Y-m-d' %}" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Update Weather</button>
+        </form>
+    </div>
+</div>
+
+
+<!-- Disease Report Modal -->
+<div id="diseaseModal" class="modal-overlay">
+    <div class="modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Report Crop Disease</h3>
+             <button onclick="closeModal('diseaseModal')" style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+        <form action="{% url 'disease_analysis' %}" method="post"> {% csrf_token %}
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Select Affected Crop</label>
+                <select name="crop_id" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;">
+                    <option value="">Unknown/All Crops</option>
+                    {% for crop in all_crops %}
+                    <option value="{{ crop.id }}">{{ crop.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Describe Symptoms</label>
+                <textarea name="symptoms" placeholder="e.g. yellow stripes on leaves, wilting, holes..." required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; min-height: 100px; font-family: inherit;"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-microscope"></i> Analyze Symptoms
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(5px);
+    }
+    
+    .modal-card {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        animation: slideUp 0.3s ease;
+    }
+    
+    @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes slideInRight {
+        from { transform: translateX(120%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+
+    #locationBanner .spinner {
+        width: 20px; height: 20px;
+        border: 2px solid rgba(0,212,255,0.3);
+        border-top-color: #00d4ff;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+    // ====================================================
+    // Location-aware Weather Auto-Detection
+    // ====================================================
+    let _autoWeatherData = null; // Stores fetched weather data
+
+    function showBanner(icon, title, msg, showActions) {
+        const banner = document.getElementById('locationBanner');
+        document.getElementById('bannerIcon').textContent = icon;
+        document.getElementById('bannerTitle').textContent = title;
+        document.getElementById('bannerMsg').textContent = msg;
+        document.getElementById('bannerActions').style.display = showActions ? 'block' : 'none';
+        banner.style.display = 'flex';
+        // Auto-hide success banner after 12s
+        if (showActions) {
+            setTimeout(() => {
+                if (banner.style.display !== 'none') banner.style.display = 'none';
+            }, 12000);
+        }
+    }
+
+    function hideBanner() {
+        document.getElementById('locationBanner').style.display = 'none';
+    }
+
+    async function fetchWeatherForLocation(lat, lng) {
+        showBanner('⏳', 'Fetching Live Weather…', `Detected location (${lat.toFixed(4)}, ${lng.toFixed(4)}). Loading real-time weather data…`, false);
+        try {
+            const resp = await fetch(`/api/advisory/get-weather/?lat=${lat}&lng=${lng}`);
+            if (!resp.ok) throw new Error('Server error');
+            const data = await resp.json();
+            if (data.error) throw new Error(data.error);
+
+            _autoWeatherData = data;
+            prefillWeatherForm(data);
+
+            showBanner(
+                '☀️',
+                'Weather Auto-Detected!',
+                `Live data loaded for your location. Temperature: ${data.temperature_celsius}°C, Humidity: ${data.humidity_percentage}%. Click below to review and save.`,
+                true
+            );
+        } catch (e) {
+            showBanner('⚠️', 'Weather Fetch Failed', 'Could not load live weather. You can still fill in the data manually.', false);
+            setTimeout(hideBanner, 5000);
+        }
+    }
+
+    function prefillWeatherForm(data) {
+        if (data.temperature_celsius !== null && data.temperature_celsius !== undefined)
+            document.getElementById('wf_temp').value = data.temperature_celsius;
+        if (data.humidity_percentage !== null && data.humidity_percentage !== undefined)
+            document.getElementById('wf_humidity').value = data.humidity_percentage;
+        if (data.rainfall_mm !== null && data.rainfall_mm !== undefined)
+            document.getElementById('wf_rainfall').value = data.rainfall_mm;
+        if (data.wind_speed_kmh !== null && data.wind_speed_kmh !== undefined)
+            document.getElementById('wf_wind').value = data.wind_speed_kmh;
+        if (data.sunlight_hours !== null && data.sunlight_hours !== undefined)
+            document.getElementById('wf_sunlight').value = data.sunlight_hours;
+        if (data.altitude_meters !== null && data.altitude_meters !== undefined)
+            document.getElementById('wf_altitude').value = data.altitude_meters;
+        if (data.season) {
+            const sel = document.getElementById('wf_season');
+            for (let opt of sel.options) {
+                if (opt.value === data.season) { opt.selected = true; break; }
+            }
+        }
+        // Show the location strip inside modal
+        const strip = document.getElementById('weatherLocationStrip');
+        if (strip) strip.style.display = 'flex';
+    }
+
+    function openWeatherModalWithData() {
+        hideBanner();
+        openModal('weatherModal');
+    }
+
+    function requestLocationAndFetchWeather() {
+        if (!navigator.geolocation) {
+            // Browser doesn't support geolocation — silent fail
+            return;
+        }
+        showBanner('📍', 'Detecting Your Location…', 'Please allow location access to auto-fill weather data for your farm.', false);
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                fetchWeatherForLocation(pos.coords.latitude, pos.coords.longitude);
+            },
+            (err) => {
+                // User denied or error — hide banner gracefully
+                if (err.code === err.PERMISSION_DENIED) {
+                    showBanner('🔒', 'Location Access Denied', 'You can still enter weather data manually using the Quick Actions button.', false);
+                    setTimeout(hideBanner, 5000);
+                } else {
+                    hideBanner();
+                }
+            },
+            { timeout: 10000, maximumAge: 300000 }
+        );
+    }
+
+    // ====================================================
+    // Trigger location request on dashboard load
+    // ONLY on /farmer/dashboard/ AND only if no weather data exists
+    // ====================================================
+    const farmerHasWeatherData = {% if env_data %}true{% else %}false{% endif %};
+    const ON_DASHBOARD = window.location.pathname === '/farmer/dashboard/';
+
+    function autoFillSoilData() {
+        const type = document.getElementById('soil_type_select').value;
+        const defaults = {
+            'clay': { ph: 6.5, organic: 2.5, moisture: 35, n: 60, p: 40, k: 150 },
+            'loam': { ph: 6.8, organic: 3.0, moisture: 25, n: 80, p: 45, k: 180 },
+            'sandy': { ph: 6.0, organic: 1.5, moisture: 15, n: 40, p: 30, k: 120 },
+            'silt': { ph: 6.2, organic: 2.0, moisture: 30, n: 70, p: 35, k: 160 }
+        };
+
+        if (defaults[type]) {
+            document.getElementById('soil_ph').value = defaults[type].ph;
+            document.getElementById('soil_organic').value = defaults[type].organic;
+            document.getElementById('soil_moisture').value = defaults[type].moisture;
+            document.getElementById('soil_nitrogen').value = defaults[type].n;
+            document.getElementById('soil_phosphorus').value = defaults[type].p;
+            document.getElementById('soil_potassium').value = defaults[type].k;
+            
+            // Subtle visual feedback
+            const fields = ['soil_ph', 'soil_organic', 'soil_moisture', 'soil_nitrogen', 'soil_phosphorus', 'soil_potassium'];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                el.style.backgroundColor = '#e8f5e9';
+                setTimeout(() => el.style.backgroundColor = 'white', 500);
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (ON_DASHBOARD && !farmerHasWeatherData) {
+            // No existing weather data — auto-ask for location after a short delay
+            setTimeout(requestLocationAndFetchWeather, 800);
+        }
+    });
+
+    // Triggered by the Detect My Location button inside the weather modal
+    function detectLocationFromModal() {
+        const btn = document.getElementById('detectLocationBtn');
+        const btnText = document.getElementById('detectBtnText');
+        btnText.textContent = '⏳ Detecting location…';
+        btn.disabled = true;
+        btn.style.opacity = '0.7';
+
+        if (!navigator.geolocation) {
+            btnText.textContent = '❌ Geolocation not supported';
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                btnText.textContent = '⏳ Fetching live weather…';
+                try {
+                    const resp = await fetch(`/api/advisory/get-weather/?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`);
+                    if (!resp.ok) throw new Error('Server error');
+                    const data = await resp.json();
+                    if (data.error) throw new Error(data.error);
+
+                    _autoWeatherData = data;
+                    prefillWeatherForm(data);
+
+                    btnText.textContent = '✅ Weather auto-filled from your location!';
+                    btn.style.background = 'linear-gradient(135deg, rgba(52,199,89,0.15), rgba(52,199,89,0.05))';
+                    btn.style.borderColor = 'rgba(52,199,89,0.3)';
+                    btn.style.color = '#34c759';
+                    btn.disabled = false;
+                } catch(e) {
+                    btnText.textContent = '❌ Could not fetch weather. Try again.';
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                }
+            },
+            (err) => {
+                btnText.textContent = err.code === err.PERMISSION_DENIED
+                    ? '🔒 Location denied — please allow in browser settings'
+                    : '❌ Could not get location. Try again.';
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            },
+            { timeout: 10000, maximumAge: 300000 }
+        );
+    }
+
+    // ====================================================
+    // Existing modal helpers
+    // ====================================================
+    function openModal(modalId) {
+        document.getElementById(modalId).style.display = 'flex';
+        // If opening weather modal and data is ready, prefill
+        if (modalId === 'weatherModal' && _autoWeatherData) {
+            prefillWeatherForm(_autoWeatherData);
+        }
+    }
+    
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+    
+    // Close on outside click
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal-overlay')) {
+            event.target.style.display = 'none';
+        }
+    }
+    
+    async function handleSoilUpdate(event) {
+        event.preventDefault();
+        
+        const form = event.target;
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        data.farmer = {{ farmer.id }}; // Associate with current farmer
+        
+        try {
+            const response = await fetch('/api/advisory/soil-parameters/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify(data)
+            });
+            
+            if (response.ok) {
+                alert('✅ Soil data updated successfully!');
+                closeModal('updateModal');
+                window.location.reload(); 
+            } else {
+                const errorData = await response.json();
+                alert('Error updating data: ' + JSON.stringify(errorData));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to connect to the server.');
+        }
+    }
+
+    async function handleWeatherUpdate(event) {
+        event.preventDefault();
+        
+        const form = event.target;
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        data.farmer = {{ farmer.id }}; // Associate with current farmer
+        
+        try {
+            const response = await fetch('/api/advisory/environmental-data/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify(data)
+            });
+            
+            if (response.ok) {
+                alert('✅ Weather data updated successfully!');
+                closeModal('weatherModal');
+                window.location.reload(); 
+            } else {
+                const errorData = await response.json();
+                alert('Error updating weather data: ' + JSON.stringify(errorData));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to connect to the server.');
+        }
+    }
+</script>

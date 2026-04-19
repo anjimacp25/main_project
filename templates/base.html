@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Agriculture Advisory{% endblock %}</title>
+    <!-- Fonts: San Francisco / Inter / System UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons: FontAwesome or Phosphor -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Reports -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            /* MacOS Inspired Variables */
+            --bg-color: #f5f5f7;
+            --sidebar-bg: rgba(255, 255, 255, 0.8);
+            --card-bg: rgba(255, 255, 255, 0.65);
+            --primary-blue: #007aff;
+            --primary-green: #34c759;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --border-radius: 12px;
+            --shadow-sm: 0 4px 6px rgba(0,0,0,0.05);
+            --shadow-md: 0 10px 15px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(0,0,0,0.05);
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .sidebar-header {
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #34c759, #30b0c7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(0, 122, 255, 0.1);
+            color: var(--primary-blue);
+        }
+
+        .nav-link i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 40px;
+            width: calc(100% - 260px);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* UI Components */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(255,255,255,0.4);
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+        }
+
+        .btn-success {
+            background: var(--primary-green);
+            color: white;
+        }
+
+        /* Grid System */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; width: 100%; padding: 20px; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-icon"><i class="fas fa-leaf"></i></div>
+            <h3 style="font-weight: 600;">AgriAdvisor</h3>
+        </div>
+
+        <div class="nav-links">
+            <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                <i class="fas fa-home"></i> Home
+            </a>
+            
+            {% if user.is_authenticated %}
+                {% if user.is_staff %}
+                    <!-- Admin Links -->
+                    <div style="margin: 20px 14px 10px; font-size: 12px; color: #aaa; text-transform: uppercase; font-weight: 700;">Admin</div>
+                    <a href="/admin/" class="nav-link">
+                        <i class="fas fa-cogs"></i> Backend
+                    </a>
+                    <a href="{% url 'admin_dashboard_view' %}" class="nav-link">
+                         <i class="fas fa-chart-line"></i> Analytics
+                    </a>
+                    <a href="{% url 'admin_reports_view' %}" class="nav-link">
+                        <i class="fas fa-file-alt"></i> Reports
+                    </a>
+                {% else %}
+                    <!-- Farmer Links -->
+                    <div style="margin: 20px 14px 10px; font-size: 12px; color: #aaa; text-transform: uppercase; font-weight: 700;">Farmer</div>
+                    <a href="{% url 'farmer_dashboard' %}" class="nav-link {% if 'dashboard' in request.path %}active{% endif %}">
+                        <i class="fas fa-columns"></i> Dashboard
+                    </a>
+                    <a href="{% url 'farmer_recommendations' %}" class="nav-link {% if 'recommendations' in request.path %}active{% endif %}">
+                        <i class="fas fa-seedling"></i> Recommended Crops
+                    </a>
+                    <a href="{% url 'disease_analysis' %}" class="nav-link {% if 'disease' in request.path %}active{% endif %}">
+                         <i class="fas fa-bug"></i> Disease Check
+                    </a>
+                {% endif %}
+                
+                <div style="margin-top: 40px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 20px;">
+                    <a href="{% url 'farmer_logout' %}" class="nav-link" style="color: #ff3b30;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            {% else %}
+                <!-- Guest Links -->
+                <div style="margin-top: 20px;">
+                    <a href="{% url 'farmer_login' %}" class="nav-link">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a>
+                    <a href="{% url 'farmer_register' %}" class="nav-link">
+                        <i class="fas fa-user-plus"></i> Register
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="top-bar">
+            <div>
+                <h1 class="page-title">{% block page_title %}Welcome{% endblock %}</h1>
+                {% if user.is_authenticated %}
+                <p style="color: var(--text-secondary); font-size: 14px;">Welcome back, {{ user.username }}</p>
+                {% else %}
+                <p style="color: var(--text-secondary); font-size: 14px;">Smart Farming Solutions</p>
+                {% endif %}
+            </div>
+            
+            {% if user.is_authenticated %}
+            <div class="user-profile">
+                <i class="fas fa-user-circle" style="font-size: 20px; color: var(--text-secondary);"></i>
+                <span style="font-size: 14px; font-weight: 500;">{{ user.username }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="card" style="background: rgba(52, 199, 89, 0.1); border-color: var(--primary-green); padding: 15px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

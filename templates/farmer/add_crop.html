@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Crop - {{ farmer.farm_name }}{% endblock %}
+{% block page_title %}Add New Crop{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 offset-md-3">
+        <div class="card">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="width: 60px; height: 60px; background: rgba(52, 199, 89, 0.1); color: var(--primary-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 24px;">
+                    <i class="fas fa-plus"></i>
+                </div>
+                <h3>Start Tracking a Crop</h3>
+                <p style="color: var(--text-secondary);">Select what you planted and when.</p>
+            </div>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Select Crop</label>
+                    <select name="crop" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px;">
+                        <option value="" disabled {% if not prefilled_crop_id %}selected{% endif %}>Choose a crop...</option>
+                        {% for crop in crops %}
+                        <option value="{{ crop.id }}" {% if prefilled_crop_id|add:"0" == crop.id %}selected{% endif %}>{{ crop.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 500;">Sowing/Planting Date</label>
+                    <input type="date" name="start_date" required max="{% now 'Y-m-d' %}" 
+                           value="{% if prefilled_start_date %}{{ prefilled_start_date }}{% else %}{% now 'Y-m-d' %}{% endif %}"
+                           style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px;">
+                    <small style="color: var(--text-secondary);">Select the day you planted the seeds.</small>
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <a href="{% url 'my_crops' %}" class="btn" style="flex: 1; text-align: center; background: #f0f0f0; border: 1px solid #ddd;">Cancel</a>
+                    <button type="submit" class="btn btn-primary" style="flex: 2;">Start Tracking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

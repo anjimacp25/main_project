@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - Smart Agriculture{% endblock %}
+{% block page_title %} {% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+    <div class="card" style="width: 100%; max-width: 400px; padding: 40px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #34c759, #30b0c7); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 24px; margin-bottom: 15px;">
+                <i class="fas fa-leaf"></i>
+            </div>
+            <h2>Welcome Back</h2>
+            <p style="color: var(--text-secondary);">Sign in to your account</p>
+        </div>
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div style="background: rgba(255, 59, 48, 0.1); color: #ff3b30; padding: 10px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500;">Username</label>
+                <input type="text" name="username" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: rgba(255,255,255,0.8);">
+            </div>
+            
+            <div style="margin-bottom: 30px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500;">Password</label>
+                <input type="password" name="password" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: rgba(255,255,255,0.8);">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">Sign In</button>
+        </form>
+        
+        <div style="text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-secondary);">
+            Don't have an account? <a href="{% url 'farmer_register' %}" style="color: var(--primary-blue); text-decoration: none; font-weight: 600;">Register here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}System Reports - Admin{% endblock %}
+{% block page_title %}System Reports{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <div>
+            <h2 style="font-size: 20px; margin-bottom: 5px;">Farmer Activity Report</h2>
+            <p style="color: var(--text-secondary);">Generated on {% now "F j, Y" %}</p>
+        </div>
+        <button onclick="window.print()" class="btn btn-primary">
+            <i class="fas fa-print"></i> Print Report
+        </button>
+    </div>
+
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .card, .card * {
+                visibility: visible;
+            }
+            .card {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+            }
+            .sidebar, .top-bar {
+                display: none;
+            }
+            .btn {
+                display: none;
+            }
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Farmer Name</th>
+                    <th>Location</th>
+                    <th>Farm Size (Ha)</th>
+                    <th>Latest Crop Rec.</th>
+                    <th>Soil Health</th>
+                    <th>Joined Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for farmer in farmers %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 500;">{{ farmer.user.username }}</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">{{ farmer.farm_name }}</div>
+                    </td>
+                    <td>{{ farmer.location }}</td>
+                    <td>{{ farmer.farm_size_hectares }}</td>
+                    <td>
+                        {% with rec=farmer.crop_recommendations.first %}
+                            {% if rec %}
+                                <span style="background: rgba(52, 199, 89, 0.1); color: #34c759; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">
+                                    {{ rec.crop.name }} ({{ rec.recommendation_score|floatformat:0 }}%)
+                                </span>
+                            {% else %}
+                                <span style="color: #999; font-size: 12px;">No Data</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td>
+                        {% with soil=farmer.soil_parameters.last %}
+                            {% if soil %}
+                                <div style="font-size: 12px;">
+                                    pH: {{ soil.ph_level }} | N: {{ soil.nitrogen_content }}
+                                </div>
+                            {% else %}
+                                <span style="color: #999; font-size: 12px;">No Data</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td style="font-size: 13px; color: var(--text-secondary);">{{ farmer.created_at|date:"M d, Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 30px; color: var(--text-secondary);">
+                        No farmers found in the system.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

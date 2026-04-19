@@ -1,0 +1,200 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Disease Check - {{ farmer.farm_name }}{% endblock %}
+{% block page_title %}Disease Check{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+
+        <!-- === Tab Switcher === -->
+        <div style="display:flex; gap:0; border-radius:16px; overflow:hidden; background:#f1f3f5; padding:6px; margin-bottom:28px;">
+            <button id="tab-symptom" onclick="switchTab('symptom')" style="
+                flex:1; padding:12px 20px; border:none; border-radius:12px; cursor:pointer; font-size:15px; font-weight:600;
+                background: linear-gradient(135deg,#007aff,#0055cc); color:white;
+                transition:all 0.25s; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <i class="fas fa-stethoscope"></i> Describe Symptoms
+            </button>
+            <button id="tab-image" onclick="switchTab('image')" style="
+                flex:1; padding:12px 20px; border:none; border-radius:12px; cursor:pointer; font-size:15px; font-weight:600;
+                background:transparent; color:#555;
+                transition:all 0.25s; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <i class="fas fa-camera"></i> Upload Plant Photo
+            </button>
+        </div>
+
+        <!-- ======================= TAB 1: Symptom Text ======================= -->
+        <div id="panel-symptom">
+            <div class="card">
+                <div style="text-align:center; margin-bottom:28px;">
+                    <div style="width:70px;height:70px;background:rgba(0,122,255,0.1);color:var(--primary-blue);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:30px;">
+                        <i class="fas fa-microscope"></i>
+                    </div>
+                    <h2>Analyze Crop Issues</h2>
+                    <p style="color:var(--text-secondary);">Describe the symptoms you see on your plants for a quick diagnosis.</p>
+                </div>
+
+                <form action="{% url 'disease_analysis' %}" method="post">
+                    {% csrf_token %}
+                    <div style="margin-bottom:22px;">
+                        <label style="display:block;margin-bottom:8px;font-weight:600;">Which crop is affected?</label>
+                        <select name="crop_id" style="width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;font-size:16px;background:#fff;">
+                            <option value="">Unknown / Not Listed</option>
+                            {% for crop in all_crops %}
+                            <option value="{{ crop.id }}">{{ crop.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom:28px;">
+                        <label style="display:block;margin-bottom:8px;font-weight:600;">Describe the symptoms</label>
+                        <textarea name="symptoms"
+                            placeholder="Describe what you see... e.g. 'yellow stripes on margins', 'hollow black berries', 'sudden wilting', 'white powdery spots'"
+                            required
+                            style="width:100%;padding:15px;border:1px solid #ddd;border-radius:12px;min-height:180px;font-size:16px;font-family:inherit;line-height:1.6;"></textarea>
+                        <div style="font-size:13px;color:var(--text-secondary);margin-top:8px;">
+                            <i class="fas fa-info-circle"></i> Be specific about colors, patterns, and which parts of the plant are affected.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width:100%;padding:18px;font-size:18px;border-radius:12px;">
+                        <i class="fas fa-search"></i> Run Diagnosis
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ======================= TAB 2: Image Upload ======================= -->
+        <div id="panel-image" style="display:none;">
+            <div class="card">
+                <div style="text-align:center; margin-bottom:28px;">
+                    <div style="width:70px;height:70px;background:linear-gradient(135deg,rgba(52,199,89,0.15),rgba(0,200,120,0.1));color:#34c759;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:30px;">
+                        <i class="fas fa-camera-retro"></i>
+                    </div>
+                    <h2>AI Plant Photo Analysis</h2>
+                    <p style="color:var(--text-secondary);">Upload a clear photo of your affected plant. Our AI will identify the disease and suggest treatment.</p>
+                </div>
+
+                <form action="{% url 'disease_image_analysis' %}" method="post" enctype="multipart/form-data" id="imageForm">
+                    {% csrf_token %}
+
+                    <!-- Crop selector -->
+                    <div style="margin-bottom:20px;">
+                        <label style="display:block;margin-bottom:8px;font-weight:600;">Which crop is affected? <span style="color:#aaa;font-weight:400;">(optional)</span></label>
+                        <select name="crop_id" style="width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;font-size:16px;background:#fff;">
+                            <option value="">Unknown / Let AI decide</option>
+                            {% for crop in all_crops %}
+                            <option value="{{ crop.id }}">{{ crop.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Image drop zone -->
+                    <div id="dropZone" onclick="document.getElementById('plantImage').click()" style="
+                        border:2px dashed #c8e6c9; border-radius:16px; padding:50px 20px;
+                        text-align:center; cursor:pointer; background:linear-gradient(135deg,#f1fff4,#e8f5e9);
+                        transition:all 0.2s; margin-bottom:20px; position:relative;"
+                        ondragover="event.preventDefault();this.style.borderColor='#34c759';this.style.background='#d4f5d9';"
+                        ondragleave="this.style.borderColor='#c8e6c9';this.style.background='linear-gradient(135deg,#f1fff4,#e8f5e9)';"
+                        ondrop="handleDrop(event)">
+                        <div id="dropContent">
+                            <i class="fas fa-cloud-upload-alt" style="font-size:52px;color:#66bb6a;margin-bottom:16px;display:block;"></i>
+                            <div style="font-size:18px;font-weight:600;color:#2e7d32;margin-bottom:8px;">Drag & drop your photo here</div>
+                            <div style="font-size:14px;color:#777;">or click to browse — JPG, PNG, WEBP up to 10MB</div>
+                        </div>
+                        <div id="imagePreviewBox" style="display:none;">
+                            <img id="imagePreview" src="" alt="Preview" style="max-height:220px;max-width:100%;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.12);">
+                            <div id="imageFileName" style="margin-top:12px;font-size:14px;color:#555;font-weight:500;"></div>
+                            <div style="margin-top:8px;font-size:13px;color:#34c759;"><i class="fas fa-check-circle"></i> Image ready — click Analyze below</div>
+                        </div>
+                        <input type="file" id="plantImage" name="plant_image" accept="image/*" required
+                            style="display:none;" onchange="previewImage(this)">
+                    </div>
+
+                    <!-- Tips -->
+                    <div style="background:#fff8e1;border-radius:12px;padding:14px 18px;margin-bottom:24px;display:flex;gap:12px;align-items:flex-start;">
+                        <i class="fas fa-lightbulb" style="color:#f9a825;margin-top:2px;flex-shrink:0;"></i>
+                        <div style="font-size:13px;color:#5d4037;line-height:1.6;">
+                            <strong>For best results:</strong> Take a close-up photo of the affected area in good lighting. Show both healthy and diseased parts if possible. Avoid blurry images.
+                        </div>
+                    </div>
+
+                    <button type="submit" id="analyzeBtn" class="btn btn-primary" style="
+                        width:100%;padding:18px;font-size:18px;border-radius:12px;
+                        background:linear-gradient(135deg,#34c759,#1e8c3a);">
+                        <i class="fas fa-microscope"></i> Analyze Plant Photo
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    #analyzeBtn:hover { opacity: 0.9; transform: translateY(-1px); }
+    #dropZone:hover { border-color: #34c759; }
+</style>
+
+<script>
+    function switchTab(tab) {
+        const symptomPanel = document.getElementById('panel-symptom');
+        const imagePanel   = document.getElementById('panel-image');
+        const btnSymptom   = document.getElementById('tab-symptom');
+        const btnImage     = document.getElementById('tab-image');
+
+        if (tab === 'symptom') {
+            symptomPanel.style.display = 'block';
+            imagePanel.style.display = 'none';
+            btnSymptom.style.background = 'linear-gradient(135deg,#007aff,#0055cc)';
+            btnSymptom.style.color = 'white';
+            btnImage.style.background = 'transparent';
+            btnImage.style.color = '#555';
+        } else {
+            symptomPanel.style.display = 'none';
+            imagePanel.style.display = 'block';
+            btnImage.style.background = 'linear-gradient(135deg,#34c759,#1e8c3a)';
+            btnImage.style.color = 'white';
+            btnSymptom.style.background = 'transparent';
+            btnSymptom.style.color = '#555';
+        }
+    }
+
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('imagePreview').src = e.target.result;
+                document.getElementById('imageFileName').textContent = input.files[0].name;
+                document.getElementById('dropContent').style.display = 'none';
+                document.getElementById('imagePreviewBox').style.display = 'block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function handleDrop(event) {
+        event.preventDefault();
+        const dt = event.dataTransfer;
+        const file = dt.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const input = document.getElementById('plantImage');
+            // Create DataTransfer to inject file into input
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            input.files = transfer.files;
+            previewImage(input);
+        }
+        event.currentTarget.style.borderColor = '#c8e6c9';
+        event.currentTarget.style.background = 'linear-gradient(135deg,#f1fff4,#e8f5e9)';
+    }
+
+    // Show loading state on form submit
+    document.getElementById('imageForm').addEventListener('submit', function() {
+        const btn = document.getElementById('analyzeBtn');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing with AI...';
+        btn.disabled = true;
+    });
+</script>
+{% endblock %}

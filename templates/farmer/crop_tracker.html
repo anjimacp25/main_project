@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+
+{% block title %}Crop Tracker - {{ farmer_crop.crop.name }}{% endblock %}
+{% block page_title %}{{ farmer_crop.crop.name }} Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Quick Stats -->
+    <div class="col-md-12" style="margin-bottom: 20px;">
+        <div class="grid-4">
+            <div class="card" style="text-align: center; position: relative;">
+                <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Day Number</h4>
+                <div style="font-size: 32px; font-weight: 700; color: var(--primary-blue);">{{ current_day }}</div>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    {% if is_manual %}
+                        Viewing Day {{ current_day }} (Actual: {{ real_current_day }})
+                    {% else %}
+                        Since Sowing
+                    {% endif %}
+                </div>
+                
+                <!-- Manual Day Input Form -->
+                <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #eee;">
+                    <form method="get" style="display: flex; gap: 5px; justify-content: center;">
+                        <input type="number" name="day" placeholder="Day #" min="1" max="{{ farmer_crop.crop.growing_period_days }}" style="width: 70px; padding: 5px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;">
+                        <button type="submit" class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Go</button>
+                    </form>
+                    {% if is_manual %}
+                        <a href="{% url 'crop_tracker' farmer_crop.id %}" style="font-size: 11px; color: var(--primary-blue); text-decoration: none; display: block; margin-top: 5px;">Reset to Today</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card" style="text-align: center;">
+                 <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Current Stage</h4>
+                 <div style="font-size: 18px; font-weight: 600; color: var(--primary-green);">
+                    {% if current_stage %}{{ current_stage.stage_name }}{% else %}Unknown{% endif %}
+                 </div>
+            </div>
+             <div class="card" style="text-align: center;">
+                 <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Sowing Date</h4>
+                 <div style="font-size: 18px; font-weight: 600;">{{ farmer_crop.start_date }}</div>
+            </div>
+             <div class="card" style="text-align: center;">
+                 <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Expected Harvest</h4>
+                 <div style="font-size: 18px; font-weight: 600;">In {{ farmer_crop.crop.growing_period_days|add:"-"|add:current_day }} Days</div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Main Content: Image & Advice -->
+    <div class="col-md-8">
+        <div class="card">
+
+            <!-- ===== Stage Visual Illustration (SVG, no external image needed) ===== -->
+            <div style="width:100%;height:300px;border-radius:14px;overflow:hidden;position:relative;margin-bottom:20px;">
+
+            {% if current_stage %}{% with sname=current_stage.stage_name|lower %}
+
+                {% if "germinat" in sname or "seedling" in sname %}
+                <!-- GERMINATION -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#1b4332,#2d6a4f,#52b788);position:relative;overflow:hidden;">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;position:absolute;top:0;left:0;">
+                        <rect x="0" y="155" width="300" height="45" fill="#5c3d2e"/>
+                        <rect x="0" y="152" width="300" height="8" fill="#7b5c42"/>
+                        <ellipse cx="150" cy="165" rx="12" ry="8" fill="#a87c52" opacity="0.8"/>
+                        <path d="M150 152 Q148 130 150 110" stroke="#52b788" stroke-width="3.5" fill="none" stroke-linecap="round">
+                            <animate attributeName="d" values="M150 152 Q150 152 150 152;M150 152 Q148 130 150 110" dur="1.5s" fill="freeze"/>
+                        </path>
+                        <ellipse cx="135" cy="118" rx="14" ry="8" fill="#74c69d" transform="rotate(-35,135,118)" opacity="0">
+                            <animate attributeName="opacity" values="0;1" dur="0.5s" begin="1s" fill="freeze"/>
+                        </ellipse>
+                        <ellipse cx="165" cy="122" rx="14" ry="8" fill="#52b788" transform="rotate(35,165,122)" opacity="0">
+                            <animate attributeName="opacity" values="0;1" dur="0.5s" begin="1.3s" fill="freeze"/>
+                        </ellipse>
+                        <circle cx="80" cy="50" r="4" fill="#90e0ef" opacity="0.8"><animate attributeName="cy" values="30;165" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="2s" repeatCount="indefinite"/></circle>
+                        <circle cx="220" cy="35" r="3" fill="#90e0ef" opacity="0.8"><animate attributeName="cy" values="15;165" dur="2.3s" repeatCount="indefinite" begin="0.7s"/><animate attributeName="opacity" values="0.9;0" dur="2.3s" repeatCount="indefinite" begin="0.7s"/></circle>
+                        <circle cx="150" cy="25" r="3.5" fill="#90e0ef" opacity="0.8"><animate attributeName="cy" values="5;165" dur="1.9s" repeatCount="indefinite" begin="0.4s"/><animate attributeName="opacity" values="0.9;0" dur="1.9s" repeatCount="indefinite" begin="0.4s"/></circle>
+                    </svg>
+                    <div style="position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,rgba(0,0,0,0.75),transparent);padding:18px 20px;color:white;">
+                        <h3 style="margin:0;font-size:18px;">🌱 {{ current_stage.stage_name }}</h3>
+                        <p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Day {{ current_stage.start_day }} to {{ current_stage.end_day }}</p>
+                    </div>
+                </div>
+
+                {% elif "vegetat" in sname or "growth" in sname or "tillering" in sname or "leaf" in sname %}
+                <!-- VEGETATIVE -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#081c15,#1b4332,#40916c);position:relative;overflow:hidden;">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;position:absolute;top:0;left:0;">
+                        <rect x="0" y="155" width="300" height="45" fill="#3d2b1f"/>
+                        <rect x="0" y="152" width="300" height="7" fill="#5a3d2b"/>
+                        <line x1="150" y1="152" x2="150" y2="50" stroke="#52b788" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="128" cy="130" rx="22" ry="10" fill="#74c69d" transform="rotate(-40,128,130)"/>
+                        <ellipse cx="172" cy="115" rx="22" ry="10" fill="#52b788" transform="rotate(40,172,115)"/>
+                        <ellipse cx="125" cy="90" rx="20" ry="9" fill="#95d5b2" transform="rotate(-35,125,90)"/>
+                        <ellipse cx="175" cy="75" rx="20" ry="9" fill="#74c69d" transform="rotate(35,175,75)"/>
+                        <ellipse cx="140" cy="55" rx="16" ry="7" fill="#b7e4c7" transform="rotate(-20,140,55)"/>
+                        <ellipse cx="162" cy="58" rx="15" ry="7" fill="#95d5b2" transform="rotate(25,162,58)"/>
+                    </svg>
+                    <div style="position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,rgba(0,0,0,0.75),transparent);padding:18px 20px;color:white;">
+                        <h3 style="margin:0;font-size:18px;">🌿 {{ current_stage.stage_name }}</h3>
+                        <p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Day {{ current_stage.start_day }} to {{ current_stage.end_day }}</p>
+                    </div>
+                </div>
+
+                {% elif "flower" in sname or "bud" in sname or "bloom" in sname or "pollina" in sname %}
+                <!-- FLOWERING -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#1a0033,#6a0572,#ff6eb4);position:relative;overflow:hidden;">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;position:absolute;top:0;left:0;">
+                        <rect x="0" y="155" width="300" height="45" fill="#2d1b00"/>
+                        <rect x="0" y="152" width="300" height="7" fill="#4a2e00"/>
+                        <line x1="150" y1="152" x2="150" y2="80" stroke="#52b788" stroke-width="3.5"/>
+                        <line x1="150" y1="130" x2="120" y2="110" stroke="#52b788" stroke-width="2.5"/>
+                        <line x1="150" y1="115" x2="180" y2="98" stroke="#52b788" stroke-width="2.5"/>
+                        <ellipse cx="108" cy="108" rx="16" ry="7" fill="#74c69d" transform="rotate(-40,108,108)"/>
+                        <ellipse cx="192" cy="95" rx="16" ry="7" fill="#52b788" transform="rotate(40,192,95)"/>
+                        <ellipse cx="150" cy="50" rx="9" ry="14" fill="#ff6eb4" opacity="0.95"/>
+                        <ellipse cx="150" cy="50" rx="9" ry="14" fill="#ff6eb4" opacity="0.95" transform="rotate(60,150,70)"/>
+                        <ellipse cx="150" cy="50" rx="9" ry="14" fill="#ff6eb4" opacity="0.95" transform="rotate(120,150,70)"/>
+                        <ellipse cx="150" cy="50" rx="9" ry="14" fill="#ff9ecd" opacity="0.9" transform="rotate(30,150,70)"/>
+                        <ellipse cx="150" cy="50" rx="9" ry="14" fill="#ff9ecd" opacity="0.9" transform="rotate(90,150,70)"/>
+                        <ellipse cx="150" cy="50" rx="9" ry="14" fill="#ff9ecd" opacity="0.9" transform="rotate(150,150,70)"/>
+                        <circle cx="150" cy="70" r="9" fill="#ffd166"/>
+                        <circle cx="95" cy="55" r="2.5" fill="#ffd166" opacity="0.8"><animate attributeName="opacity" values="0;1;0" dur="1.5s" repeatCount="indefinite"/></circle>
+                        <circle cx="208" cy="45" r="2" fill="#ff9ecd" opacity="0.8"><animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite" begin="0.6s"/></circle>
+                        <circle cx="222" cy="82" r="2.5" fill="#ffd166" opacity="0.8"><animate attributeName="opacity" values="0;1;0" dur="1.8s" repeatCount="indefinite" begin="1.1s"/></circle>
+                    </svg>
+                    <div style="position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,rgba(0,0,0,0.75),transparent);padding:18px 20px;color:white;">
+                        <h3 style="margin:0;font-size:18px;">🌸 {{ current_stage.stage_name }}</h3>
+                        <p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Day {{ current_stage.start_day }} to {{ current_stage.end_day }}</p>
+                    </div>
+                </div>
+
+                {% elif "fruit" in sname or "grain" in sname or "matur" in sname or "fill" in sname or "pod" in sname %}
+                <!-- FRUITING / MATURITY -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#1f3300,#3d5c00,#a4c639);position:relative;overflow:hidden;">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;position:absolute;top:0;left:0;">
+                        <rect x="0" y="155" width="300" height="45" fill="#2d1800"/>
+                        <rect x="0" y="152" width="300" height="7" fill="#4a2e00"/>
+                        <line x1="150" y1="152" x2="150" y2="60" stroke="#7aa822" stroke-width="4"/>
+                        <line x1="150" y1="125" x2="115" y2="108" stroke="#7aa822" stroke-width="2.5"/>
+                        <line x1="150" y1="100" x2="185" y2="85" stroke="#7aa822" stroke-width="2.5"/>
+                        <ellipse cx="103" cy="106" rx="18" ry="8" fill="#a4c639" transform="rotate(-40,103,106)"/>
+                        <ellipse cx="197" cy="83" rx="18" ry="8" fill="#8db832" transform="rotate(40,197,83)"/>
+                        <circle cx="150" cy="57" r="13" fill="#ff6b35"/>
+                        <circle cx="144" cy="51" r="3" fill="white" opacity="0.4"/>
+                        <circle cx="122" cy="100" r="10" fill="#ff9f1c"/>
+                        <circle cx="178" cy="78" r="10" fill="#ff6b35"/>
+                    </svg>
+                    <div style="position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,rgba(0,0,0,0.75),transparent);padding:18px 20px;color:white;">
+                        <h3 style="margin:0;font-size:18px;">🍅 {{ current_stage.stage_name }}</h3>
+                        <p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Day {{ current_stage.start_day }} to {{ current_stage.end_day }}</p>
+                    </div>
+                </div>
+
+                {% elif "harvest" in sname or "ripen" in sname or "ready" in sname %}
+                <!-- HARVEST -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#3d2b00,#8b5e00,#ffd700);position:relative;overflow:hidden;">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;position:absolute;top:0;left:0;">
+                        <rect x="0" y="155" width="300" height="45" fill="#2d1a00"/>
+                        <rect x="0" y="152" width="300" height="7" fill="#4a2e00"/>
+                        <line x1="110" y1="152" x2="108" y2="55" stroke="#c8a000" stroke-width="2.5"/>
+                        <line x1="130" y1="152" x2="128" y2="45" stroke="#c8a000" stroke-width="2.5"/>
+                        <line x1="150" y1="152" x2="150" y2="40" stroke="#dab000" stroke-width="3"/>
+                        <line x1="170" y1="152" x2="172" y2="48" stroke="#c8a000" stroke-width="2.5"/>
+                        <line x1="190" y1="152" x2="192" y2="58" stroke="#c8a000" stroke-width="2.5"/>
+                        <ellipse cx="108" cy="48" rx="7" ry="14" fill="#ffd700"/>
+                        <ellipse cx="128" cy="38" rx="7" ry="14" fill="#ffc300"/>
+                        <ellipse cx="150" cy="32" rx="8" ry="15" fill="#ffd700"/>
+                        <ellipse cx="172" cy="40" rx="7" ry="14" fill="#ffc300"/>
+                        <ellipse cx="192" cy="50" rx="7" ry="13" fill="#ffd700"/>
+                        <circle cx="60" cy="30" r="20" fill="#ffd700" opacity="0.15"/>
+                        <circle cx="60" cy="30" r="10" fill="#ffd700" opacity="0.2"/>
+                    </svg>
+                    <div style="position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,rgba(0,0,0,0.7),transparent);padding:18px 20px;color:white;">
+                        <h3 style="margin:0;font-size:18px;">🌾 {{ current_stage.stage_name }}</h3>
+                        <p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Day {{ current_stage.start_day }} to {{ current_stage.end_day }}</p>
+                    </div>
+                </div>
+
+                {% else %}
+                <!-- DEFAULT stage -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#0a3d2e,#1d6b52,#40916c);position:relative;overflow:hidden;">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;position:absolute;top:0;left:0;">
+                        <rect x="0" y="155" width="300" height="45" fill="#3d2b1f"/>
+                        <line x1="150" y1="152" x2="150" y2="65" stroke="#52b788" stroke-width="3.5"/>
+                        <ellipse cx="128" cy="120" rx="20" ry="9" fill="#74c69d" transform="rotate(-40,128,120)"/>
+                        <ellipse cx="172" cy="100" rx="20" ry="9" fill="#52b788" transform="rotate(40,172,100)"/>
+                        <circle cx="150" cy="60" r="12" fill="#95d5b2"/>
+                        <circle cx="150" cy="60" r="6" fill="#52b788"/>
+                    </svg>
+                    <div style="position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,rgba(0,0,0,0.75),transparent);padding:18px 20px;color:white;">
+                        <h3 style="margin:0;font-size:18px;">🌱 {{ current_stage.stage_name }}</h3>
+                        <p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Day {{ current_stage.start_day }} to {{ current_stage.end_day }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+            {% endwith %}{% else %}
+                <!-- No stage data -->
+                <div style="width:100%;height:100%;background:linear-gradient(135deg,#2d3436,#636e72);display:flex;align-items:center;justify-content:center;flex-direction:column;color:rgba(255,255,255,0.5);">
+                    <i class="fas fa-seedling" style="font-size:48px;margin-bottom:14px;"></i>
+                    <p style="font-size:14px;margin:0;">No stage data for Day {{ current_day }}</p>
+                </div>
+            {% endif %}
+
+            </div>
+
+            
+            <!-- Description -->
+            <h3 style="margin-bottom: 15px;">Stage Analysis</h3>
+            <p style="line-height: 1.6; color: #555; margin-bottom: 25px;">
+                {% if current_stage %}
+                    {{ current_stage.description }}
+                {% else %}
+                    No specific data for the current day. Please ensure your crop data is complete.
+                {% endif %}
+            </p>
+            
+            <!-- Action Items -->
+            <div class="grid-2">
+                <div style="background: #e3f2fd; padding: 20px; border-radius: 12px;">
+                    <h4 style="color: #1565c0; margin-bottom: 10px;"><i class="fas fa-flask"></i> Fertilizer Check</h4>
+                    <p style="color: #0d47a1; font-weight: 500;">
+                        {% if current_stage and current_stage.fertilizer_required %}
+                            {{ current_stage.fertilizer_required }}
+                        {% else %}
+                            No specific fertilizer recommendation for today.
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div style="background: #e0f2f1; padding: 20px; border-radius: 12px;">
+                    <h4 style="color: #00695c; margin-bottom: 10px;"><i class="fas fa-tint"></i> Water Needs</h4>
+                    <p style="color: #004d40; font-weight: 500;">
+                        {% if current_stage and current_stage.water_requirement %}
+                            {{ current_stage.water_requirement }}
+                        {% else %}
+                            Monitor soil moisture levels.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar: Next Stage -->
+    <div class="col-md-4">
+        <div class="card" style="background: #fff8e1; border: 1px solid #ffecb3;">
+            <h4 style="color: #f57c00; margin-bottom: 15px;">Coming Up Next</h4>
+            {% if next_stage %}
+                <div style="font-weight: 600; font-size: 18px; margin-bottom: 5px;">{{ next_stage.stage_name }}</div>
+                <div style="font-size: 13px; color: #ef6c00; margin-bottom: 15px;">Starts on Day {{ next_stage.start_day }}</div>
+                <p style="font-size: 14px; color: #555;">{{ next_stage.description|truncatewords:20 }}</p>
+            {% else %}
+                <p>Harvest approaches!</p>
+            {% endif %}
+        </div>
+        
+        <a href="{% url 'my_crops' %}" class="btn btn-outline" style="width: 100%; margin-top: 15px; text-align: center;">Back to My Crops</a>
+    </div>
+</div>
+{% endblock %}

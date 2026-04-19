@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}My Crops - {{ farmer.farm_name }}{% endblock %}
+{% block page_title %}My Crops{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Active Crops List -->
+    <div class="col-md-12">
+        {% if crops %}
+            <div class="grid-2">
+                {% for item in crops %}
+                <div class="card" onclick="window.location.href='{% url 'crop_tracker' item.farmer_crop.id %}'" style="cursor: pointer; transition: var(--transition);">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                        <div style="display: flex; gap: 15px; align-items: center;">
+                            <div style="width: 50px; height: 50px; background: #e8f5e9; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #2e7d32;">
+                                <i class="fas fa-leaf"></i>
+                            </div>
+                            <div>
+                                <h3 style="margin: 0; font-size: 18px;">{{ item.farmer_crop.crop.name }}</h3>
+                                <div style="font-size: 13px; color: var(--text-secondary);">Started: {{ item.farmer_crop.start_date }}</div>
+                            </div>
+                        </div>
+                        <span style="background: rgba(0, 122, 255, 0.1); color: var(--primary-blue); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;">Day {{ item.farmer_crop.current_day }}</span>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px;">
+                            <span>Progress</span>
+                            <span>{{ item.progress }}%</span>
+                        </div>
+                        <div style="width: 100%; height: 8px; background: #eee; border-radius: 4px; overflow: hidden;">
+                            <div style="width: {{ item.progress }}%; height: 100%; background: linear-gradient(90deg, #34c759, #30b350); border-radius: 4px;"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="padding-top: 15px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 12px; color: var(--text-secondary);">Current Stage</div>
+                            <div style="font-weight: 500; font-size: 14px; color: #333;">
+                                {% if item.current_stage %}
+                                    {{ item.current_stage.stage_name }}
+                                {% else %}
+                                    Unknown Stage
+                                {% endif %}
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color: #ccc;"></i>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Add New Crop Card -->
+                <a href="{% url 'add_crop' %}" style="text-decoration: none; color: inherit;">
+                    <div class="card" style="height: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed #ddd; background: transparent;">
+                        <div style="width: 60px; height: 60px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary-green); box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 15px;">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <h4 style="color: var(--text-secondary);">Add New Crop</h4>
+                    </div>
+                </a>
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="card" style="text-align: center; padding: 50px;">
+                <div style="font-size: 64px; color: #eee; margin-bottom: 20px;">
+                    <i class="fas fa-tractor"></i>
+                </div>
+                <h3>No Crops Tracked Yet</h3>
+                <p style="color: var(--text-secondary); max-width: 400px; margin: 0 auto 30px;">Start tracking your crops to get daily advice on fertilizers, water, and growth stages.</p>
+                <a href="{% url 'add_crop' %}" class="btn btn-primary" style="padding: 12px 30px;">
+                    <i class="fas fa-plus"></i> Add Your First Crop
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

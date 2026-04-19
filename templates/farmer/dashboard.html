@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - {{ farmer.farm_name }}{% endblock %}
+{% block page_title %}{{ farmer.farm_name }} Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid-4" style="margin-bottom: 20px;">
+    <!-- Quick Stats from Soil/Env Data -->
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Soil pH</h4>
+        <div style="font-size: 28px; font-weight: 700;">
+            {% if soil_data %}{{ soil_data.ph_level }}{% else %}-{% endif %}
+        </div>
+        <div style="font-size: 12px; color: {% if soil_data.ph_level >= 6 and soil_data.ph_level <= 7.5 %}#34c759{% else %}#ff9500{% endif %}; margin-top: 5px;">
+            {% if soil_data %}Optimal Range{% else %}No Data{% endif %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Temperature</h4>
+        <div style="font-size: 28px; font-weight: 700;">
+            {% if env_data %}{{ env_data.temperature_celsius }}°C{% else %}-{% endif %}
+        </div>
+        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;">Current Season</div>
+    </div>
+    
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Humidity</h4>
+        <div style="font-size: 28px; font-weight: 700;">
+            {% if env_data %}{{ env_data.humidity_percentage }}%{% else %}-{% endif %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px; margin-bottom: 5px;">Moisture</h4>
+        <div style="font-size: 28px; font-weight: 700;">
+             {% if soil_data %}{{ soil_data.moisture_level }}%{% else %}-{% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Tools Section -->
+<h2 style="font-size: 20px; font-weight: 600; margin-bottom: 20px; margin-top: 40px;">Advanced Tools</h2>
+<div class="grid-4" style="margin-bottom: 30px;">
+    <a href="{% url 'my_crops' %}" style="text-decoration: none; color: inherit;">
+        <div class="card" style="text-align: center; transition: var(--transition); cursor: pointer; height: 100%;">
+            <div style="width: 50px; height: 50px; background: rgba(0, 122, 255, 0.1); color: var(--primary-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 20px;">
+                <i class="fas fa-leaf"></i>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 5px;">My Crops</h3>
+            <p style="font-size: 13px; color: var(--text-secondary);">Track daily progress & needs</p>
+        </div>
+    </a>
+
+    <a href="{% url 'fertilizer_calculator' %}" style="text-decoration: none; color: inherit;">
+        <div class="card" style="text-align: center; transition: var(--transition); cursor: pointer; height: 100%;">
+            <div style="width: 50px; height: 50px; background: rgba(52, 199, 89, 0.1); color: var(--primary-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 20px;">
+                <i class="fas fa-flask"></i>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 5px;">Fertilizer Calc</h3>
+            <p style="font-size: 13px; color: var(--text-secondary);">Soil-specific nutrient advice</p>
+        </div>
+    </a>
+
+    <a href="{% url 'season_analysis' %}" style="text-decoration: none; color: inherit;">
+        <div class="card" style="text-align: center; transition: var(--transition); cursor: pointer; height: 100%;">
+            <div style="width: 50px; height: 50px; background: rgba(255, 149, 0, 0.1); color: #ff9500; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 20px;">
+                <i class="fas fa-cloud-sun"></i>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 5px;">Season Analysis</h3>
+            <p style="font-size: 13px; color: var(--text-secondary);">Climate suitability checks</p>
+        </div>
+    </a>
+
+    <a href="{% url 'yield_guide' %}" style="text-decoration: none; color: inherit;">
+        <div class="card" style="text-align: center; transition: var(--transition); cursor: pointer; height: 100%;">
+            <div style="width: 50px; height: 50px; background: rgba(175, 82, 222, 0.1); color: #af52de; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 20px;">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 5px;">Yield Guide</h3>
+            <p style="font-size: 13px; color: var(--text-secondary);">Tips to maximize production</p>
+        </div>
+    </a>
+</div>
+
+<div class="grid-2">
+    <!-- Recommendations Section -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Top Recommendations</h3>
+            <a href="{% url 'farmer_recommendations' %}" style="font-size: 14px; color: var(--primary-blue); text-decoration: none;">View All</a>
+        </div>
+        
+        {% if recommendations %}
+            {% for rec in recommendations %}
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                <div style="width: 40px; height: 40px; background: rgba(52, 199, 89, 0.1); color: #34c759; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-seedling"></i>
+                </div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 600;">{{ rec.crop.name }}</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Score: {{ rec.recommendation_score|floatformat:0 }}%</div>
+                </div>
+                <div>
+                   <span style="font-size: 12px; background: #e5f9e7; color: #34c759; padding: 4px 8px; border-radius: 12px;">Highly Suited</span>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                No recommendations yet. Update your soil data!
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Irrigation Schedule (Compact) -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Irrigation Schedule</h3>
+        </div>
+        
+        {% if irrigation_schedules %}
+            {% for schedule in irrigation_schedules %}
+            <div style="background: rgba(0, 122, 255, 0.05); padding: 15px; border-radius: 12px; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span style="font-weight: 600; color: #007aff;">{{ schedule.crop.name }}</span>
+                    <span style="font-size: 12px; color: var(--text-secondary);">Every {{ schedule.irrigation_frequency_days }} days</span>
+                </div>
+                <div style="font-size: 13px; color: var(--text-secondary);">
+                    Amount: {{ schedule.irrigation_amount_mm }}mm | Time: {{ schedule.optimal_time|title }}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                No active schedules.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <h3>Quick Actions</h3>
+    <div style="display: flex; gap: 15px; margin-top: 15px;">
+        <button class="btn btn-primary" onclick="openModal('updateModal')"><i class="fas fa-edit"></i> Update Soil Data</button>
+        <button class="btn" style="background: white; border: 1px solid #ddd;" onclick="openModal('weatherModal')"><i class="fas fa-cloud-sun"></i> Check Weather</button>
+        <button class="btn" style="background: white; border: 1px solid #ddd;" onclick="openModal('diseaseModal')"><i class="fas fa-bug"></i> Report Disease</button>
+    </div>
+</div>
+
+
+<!-- =2. Modals = -->
+{% include 'farmer/modals.html' %}
+{% endblock %}

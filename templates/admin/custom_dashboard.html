@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Analytics - Smart Agriculture{% endblock %}
+{% block page_title %}System Analytics{% endblock %}
+
+{% block content %}
+
+<div class="grid-4" style="margin-bottom: 30px;">
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px;">Total Farmers</h4>
+        <div style="font-size: 32px; font-weight: 700; margin-top: 5px;" id="stat-farmers">-</div>
+    </div>
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px;">Crops Managed</h4>
+        <div style="font-size: 32px; font-weight: 700; margin-top: 5px;" id="stat-crops">-</div>
+    </div>
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px;">Recommendations</h4>
+        <div style="font-size: 32px; font-weight: 700; margin-top: 5px;" id="stat-recs">-</div>
+    </div>
+    <div class="card">
+        <h4 style="color: var(--text-secondary); font-size: 14px;">Disease Reports</h4>
+        <div style="font-size: 32px; font-weight: 700; margin-top: 5px;" id="stat-reports">-</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h3>Crop Popularity</h3>
+        <canvas id="cropChart"></canvas>
+    </div>
+    <div class="card">
+        <h3>Disease Reports Status</h3>
+        <canvas id="diseaseChart"></canvas>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Fetch stats from API
+    fetch('/api/advisory/dashboard-stats/')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('stat-farmers').innerText = data.total_farmers;
+            document.getElementById('stat-crops').innerText = data.total_crops;
+            document.getElementById('stat-recs').innerText = data.total_recommendations;
+            document.getElementById('stat-reports').innerText = data.disease_reports_count;
+            
+            // Render Charts (Mock data for demo if API doesn't return list)
+            renderCharts(data);
+        });
+
+    function renderCharts(data) {
+        const cropCtx = document.getElementById('cropChart').getContext('2d');
+        new Chart(cropCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Rice', 'Wheat', 'Maize', 'Cotton', 'Potato'],
+                datasets: [{
+                    label: '# of Recommendations',
+                    data: [12, 19, 3, 5, 2],
+                    backgroundColor: 'rgba(52, 199, 89, 0.5)',
+                    borderColor: 'rgba(52, 199, 89, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: { scales: { y: { beginAtZero: true } } }
+        });
+
+        const diseaseCtx = document.getElementById('diseaseChart').getContext('2d');
+        new Chart(diseaseCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pending', 'Analyzed', 'Resolved'],
+                datasets: [{
+                    data: [
+                        data.pending_disease_reports, 
+                        data.disease_reports_count - data.pending_disease_reports,
+                        0 
+                    ],
+                    backgroundColor: [
+                        'rgba(255, 59, 48, 0.6)',
+                        'rgba(255, 149, 0, 0.6)',
+                        'rgba(52, 199, 89, 0.6)'
+                    ]
+                }]
+            }
+        });
+    }
+</script>
+{% endblock %}

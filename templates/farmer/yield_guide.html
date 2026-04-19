@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Yield Guide - {{ farmer.farm_name }}{% endblock %}
+{% block page_title %}Yield Improvement Guide{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card" style="margin-bottom: 30px; text-align: center; padding: 40px; background: linear-gradient(135deg, #af52de 0%, #d88df5 100%); color: white;">
+            <div style="font-size: 48px; margin-bottom: 20px;">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <h2 style="margin-bottom: 10px;">Maximize Your Production</h2>
+            <p style="font-size: 18px; opacity: 0.9;">Expert tips and best practices for every crop.</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <h3 style="margin-bottom: 20px;">Crop Guides</h3>
+            
+            <div class="accordion">
+                {% for crop in crops %}
+                <div style="border: 1px solid #eee; border-radius: 12px; margin-bottom: 15px; overflow: hidden;">
+                    <div class="accordion-header" onclick="toggleAccordion('crop-{{ crop.id }}')" style="padding: 20px; background: #f9f9f9; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="font-weight: 600; font-size: 16px;">{{ crop.name }}</div>
+                        <i class="fas fa-chevron-down" style="color: var(--text-secondary); transition: transform 0.3s;"></i>
+                    </div>
+                    
+                    <div id="crop-{{ crop.id }}" class="accordion-content" style="display: none; padding: 20px; border-top: 1px solid #eee;">
+                        <p style="color: var(--text-secondary); margin-bottom: 20px;">{{ crop.description }}</p>
+                        
+                        <div class="grid-2">
+                            <div style="background: #fff8e1; padding: 15px; border-radius: 8px;">
+                                <h5 style="color: #f57c00; margin-bottom: 10px;"><i class="fas fa-seedling"></i> Planting</h5>
+                                <ul style="font-size: 13px; color: #e65100; margin: 0; padding-left: 20px;">
+                                    <li>Ensure soil temperature is within optimal range ({{ crop.ideal_temperature_min }}°C - {{ crop.ideal_temperature_max }}°C).</li>
+                                    <li>Maintain soil pH between {{ crop.ideal_ph_min }} and {{ crop.ideal_ph_max }}.</li>
+                                </ul>
+                            </div>
+                            
+                            <div style="background: #e3f2fd; padding: 15px; border-radius: 8px;">
+                                <h5 style="color: #1976d2; margin-bottom: 10px;"><i class="fas fa-tint"></i> Irrigation</h5>
+                                <ul style="font-size: 13px; color: #0d47a1; margin: 0; padding-left: 20px;">
+                                    <li>Water requirement: {{ crop.water_requirements_mm }}mm per season.</li>
+                                    <li>Ensure proper drainage to prevent root rot.</li>
+                                </ul>
+                            </div>
+                            
+                            <div style="background: #e8f5e9; padding: 15px; border-radius: 8px; margin-top: 15px;">
+                                <h5 style="color: #2e7d32; margin-bottom: 10px;"><i class="fas fa-flask"></i> Nutrition</h5>
+                                <ul style="font-size: 13px; color: #1b5e20; margin: 0; padding-left: 20px;">
+                                    <li>Nitrogen needs: {{ crop.nitrogen_requirement }} kg/ha (approx).</li>
+                                    <li>Phosphorus needs: {{ crop.phosphorus_requirement }} kg/ha (approx).</li>
+                                    <li>Potassium needs: {{ crop.potassium_requirement }} kg/ha (approx).</li>
+                                </ul>
+                            </div>
+                             
+                            <div style="background: #f3e5f5; padding: 15px; border-radius: 8px; margin-top: 15px;">
+                                <h5 style="color: #7b1fa2; margin-bottom: 10px;"><i class="fas fa-bug"></i> Pest Management</h5>
+                                <ul style="font-size: 13px; color: #4a148c; margin: 0; padding-left: 20px;">
+                                    <li>Monitor regularly for common pests.</li>
+                                    <li>Use integrated pest management strategies.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleAccordion(id) {
+        const content = document.getElementById(id);
+        const header = content.previousElementSibling;
+        const icon = header.querySelector('.fa-chevron-down');
+        
+        if (content.style.display === 'none') {
+            content.style.display = 'block';
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            content.style.display = 'none';
+            icon.style.transform = 'rotate(0deg)';
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Recommendations - {{ farmer.farm_name }}{% endblock %}
+{% block page_title %}Crop Recommendations{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="margin-bottom: 30px;">
+        <h2 style="font-size: 20px; margin-bottom: 10px;">Analysis Results</h2>
+        <p style="color: var(--text-secondary);">
+            Based on your soil parameters and current weather conditions in <strong>{{ farmer.location }}</strong>.
+        </p>
+    </div>
+
+    {% if recommendations %}
+        <div class="grid-2">
+            {% for rec in recommendations %}
+            <div style="background: white; border: 1px solid rgba(0,0,0,0.05); border-radius: 16px; padding: 25px; transition: var(--transition); position: relative; overflow: hidden;">
+                <div style="position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: {% if rec.recommendation_score >= 80 %}#34c759{% elif rec.recommendation_score >= 60 %}#ff9500{% else %}#ff3b30{% endif %};"></div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                    <div>
+                        <h3 style="font-size: 20px; margin-bottom: 5px;">{{ rec.crop.name }}</h3>
+                        <div style="font-size: 13px; color: var(--text-secondary);">
+                            <i class="fas fa-seedling"></i> Growing Period: {{ rec.crop.growing_period_days }} days
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 24px; font-weight: 700; color: {% if rec.recommendation_score >= 80 %}#34c759{% elif rec.recommendation_score >= 60 %}#ff9500{% else %}#ff3b30{% endif %};">
+                            {{ rec.recommendation_score|floatformat:0 }}%
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">Suitability</div>
+                    </div>
+                </div>
+                
+                <p style="font-size: 14px; line-height: 1.6; color: #555; margin-bottom: 20px; background: #f9f9f9; padding: 15px; border-radius: 12px;">
+                    {{ rec.reasoning }}
+                </p>
+                
+                {% if rec.recommended_fertilizer %}
+                <div id="fertilizer-section-{{ forloop.counter }}" style="display: flex; align-items: center; gap: 10px; background: rgba(0, 122, 255, 0.05); padding: 12px; border-radius: 10px; margin-bottom: 15px;">
+                    <i class="fas fa-flask" style="color: var(--primary-blue); font-size: 20px;"></i>
+                    <div>
+                        <div style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">Recommended Fertilizer</div>
+                        <div style="font-weight: 600; color: var(--text-primary);">{{ rec.recommended_fertilizer.name }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div id="season-section-{{ forloop.counter }}" style="margin-bottom: 15px; font-size: 13px; color: var(--text-secondary);">
+                    <i class="fas fa-cloud-sun"></i> Season Suitability: <strong>{{ env_data.season|title }}</strong>
+                </div>
+
+                {% if rec.improvement_tips %}
+                <div id="tips-section-{{ forloop.counter }}" style="background: #fff8e1; border: 1px solid #ffe0b2; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="font-size: 13px; font-weight: 600; color: #f57c00; margin-bottom: 5px;">
+                        <i class="fas fa-lightbulb"></i> Yield Improvement Tips
+                    </div>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #e65100;">
+                        {% for tip in rec.improvement_tips %}
+                            <li>{{ tip }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(0,0,0,0.05);">
+                    <a href="{% url 'add_crop' %}?crop_id={{ rec.crop.id }}&start_date={% now 'Y-m-d' %}" 
+                       class="btn" 
+                       style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #34c759 0%, #2ecc71 100%); color: white; border: none; padding: 14px; border-radius: 12px; font-weight: 600; text-decoration: none; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(52, 199, 89, 0.2);">
+                        <i class="fas fa-seedling"></i> Start Farming from Today
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 60px 20px;">
+            <div style="font-size: 48px; color: #ddd; margin-bottom: 20px;"><i class="fas fa-clipboard-list"></i></div>
+            <h3 style="color: var(--text-secondary);">No recommendations available</h3>
+            <p style="color: #999; margin-top: 10px; max-width: 400px; margin-left: auto; margin-right: auto;">
+                Please ensure your soil data is up to date and environmental data is recorded.
+            </p>
+            <a href="{% url 'farmer_dashboard' %}" class="btn btn-primary" style="margin-top: 20px; text-decoration: none; display: inline-block;">Update Data in Dashboard</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
